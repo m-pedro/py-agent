@@ -5,7 +5,7 @@ A modular Python AI agent built step-by-step from scratch.
 ## Progress
 
 - [x] **Step 1:** Core `Agent` loop, `Message` history, `MockLLM` backend, and unit tests
-- [ ] **Step 2:** Tool registry & ReAct execution loop
+- [x] **Step 2:** Tool registry & ReAct execution loop
 - [ ] **Step 3:** Live LLM API provider integration
 - [ ] **Step 4:** Interactive CLI & persistent memory
 
