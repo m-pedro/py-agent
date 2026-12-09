@@ -29,3 +29,40 @@ def test_agent_react_loop_executes_tool():
     roles = [m.role for m in bot.history]
     assert roles == ["system", "user", "assistant", "tool", "assistant"]
     assert bot.history[3].content == "Observation: 30"
+
+
+def test_openai_compatible_llm_payload_and_response():
+    from agent import Message, OpenAICompatibleLLM
+
+    captured = {}
+
+    def fake_transport(url, headers, payload):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["payload"] = payload
+        return {"choices": [{"message": {"content": "42"}}]}
+
+    llm = OpenAICompatibleLLM(
+        api_key="test-key",
+        model="demo-model",
+        base_url="https://example.test/v1/chat/completions",
+        transport=fake_transport,
+    )
+    reply = llm.generate([
+        Message(role="user", content="What is 6 * 7?"),
+        Message(role="tool", content="Observation: 42"),
+    ])
+
+    assert reply == "42"
+    assert captured["headers"]["Authorization"] == "Bearer test-key"
+    assert captured["payload"]["model"] == "demo-model"
+    assert captured["payload"]["messages"][1]["role"] == "user"
+
+
+def test_openai_compatible_llm_requires_api_key(monkeypatch):
+    import pytest
+    from agent import OpenAICompatibleLLM
+
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="LLM_API_KEY"):
+        OpenAICompatibleLLM.from_env()
