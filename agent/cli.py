@@ -1,5 +1,8 @@
+import argparse
 import os
+from pathlib import Path
 import sys
+from typing import List
 
 from agent.core import Agent, MockLLM
 from agent.providers import OpenAICompatibleLLM
@@ -11,7 +14,16 @@ SYSTEM_PROMPT = (
 )
 
 
-def main() -> int:
+def main(argv: List[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Interactive AI agent CLI.")
+    parser.add_argument(
+        "--session",
+        type=Path,
+        default=None,
+        help="Path to a JSON file to load/save conversation history.",
+    )
+    args = parser.parse_args(argv)
+
     if os.environ.get("LLM_API_KEY"):
         llm = OpenAICompatibleLLM.from_env()
         print(f"py-agent ready (model: {llm.model}). Type 'exit' to quit.")
@@ -20,6 +32,8 @@ def main() -> int:
         print("py-agent ready (MockLLM — set LLM_API_KEY for a live model). Type 'exit' to quit.")
 
     bot = Agent(llm=llm, system_prompt=SYSTEM_PROMPT, tools=default_registry())
+    if args.session and bot.load(args.session):
+        print(f"Resumed session from {args.session} ({len(bot.history)} messages).")
 
     while True:
         try:
@@ -36,6 +50,8 @@ def main() -> int:
 
         reply = bot.step(user_input)
         print(f"Agent: {reply}")
+        if args.session:
+            bot.save(args.session)
 
 
 if __name__ == "__main__":

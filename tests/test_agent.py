@@ -66,3 +66,21 @@ def test_openai_compatible_llm_requires_api_key(monkeypatch):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     with pytest.raises(ValueError, match="LLM_API_KEY"):
         OpenAICompatibleLLM.from_env()
+
+
+def test_agent_saves_and_loads_session(tmp_path):
+    session_file = tmp_path / "chat.json"
+
+    bot1 = Agent(llm=MockLLM(), system_prompt="Remember me")
+    bot1.step("First message")
+    bot1.save(session_file)
+
+    bot2 = Agent(llm=MockLLM(), system_prompt="Different prompt")
+    assert bot2.load(session_file) is True
+    assert bot2.history == bot1.history
+    assert len(bot2.history) == 3
+
+
+def test_load_missing_session_returns_false(tmp_path):
+    bot = Agent(llm=MockLLM())
+    assert bot.load(tmp_path / "does_not_exist.json") is False

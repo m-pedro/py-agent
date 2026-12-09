@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from pathlib import Path
 import re
 from typing import List, Protocol
 
@@ -66,3 +67,15 @@ class Agent:
             self.history.append(Message(role="tool", content=f"Observation: {observation}"))
 
         return "Error: reached max reasoning steps without a final answer."
+
+    def save(self, path: Path) -> None:
+        from agent.memory import save_history
+        save_history(path, self.history)
+
+    def load(self, path: Path) -> bool:
+        from agent.memory import load_history
+        loaded = load_history(path)
+        if not loaded:
+            return False
+        self.history = loaded
+        return True
